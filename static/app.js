@@ -101,6 +101,15 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
+  // 生成耗时：秒数转中文时长，>=60 秒显示“x分y秒”，否则“x.x秒”
+  function fmtDuration(sec) {
+    const s = Number(sec);
+    if (!isFinite(s) || s <= 0) return "";
+    if (s < 60) return (Math.round(s * 10) / 10) + "秒";
+    const m = Math.floor(s / 60), r = Math.round(s % 60);
+    return r ? m + "分" + r + "秒" : m + "分";
+  }
+
   function inline(s) {
     s = esc(s);
     s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -554,16 +563,18 @@
       const info = (t && t.note_info) || {};
       const sameStyle = info.style === curStyle;
       const vinfo = (((t && t.variants) || {})[curStyle] || {}).info || (sameStyle ? info : {});
-      // 主信息（风格/字数/时间）正常显示，次信息（模型/用时/保留率）
-      // 降一档透明度，避免一行小字全挤在一起分不清主次
+      // 主信息（风格/字数/时间）正常显示，次信息（模型/保留率）
+      // 降一档透明度，避免一行小字全挤在一起分不清主次。
+      // 生成耗时放在最后面（模型、保留率之后），是这一行的结尾。
       const dim = (vinfo.model ? " · " + esc(shortModel(vinfo.model)) : "") +
-        (vinfo.seconds ? " · 用时 " + vinfo.seconds + "s" : "") +
         (vinfo.ratio ? " · 保留率 " + Math.round(vinfo.ratio * 100) + "%" : "");
+      const cost = fmtDuration(vinfo.seconds);
       meta.innerHTML = esc(STYLE_TEXT[curStyle] || curStyle) + " · " +
         fmtNum(charCount(text)) + " 字" +
         (tc ? "（原文 " + fmtNum(tc) + " 字）" : "") +
         (vinfo.at ? " · " + esc(vinfo.at) : "") +
-        (dim ? '<span class="meta-dim">' + dim + "</span>" : "");
+        (dim ? '<span class="meta-dim">' + dim + "</span>" : "") +
+        (cost ? ' · 生成耗时 <span class="meta-dim">' + esc(cost) + "</span>" : "");
     } else {
       meta.textContent = "";
     }
