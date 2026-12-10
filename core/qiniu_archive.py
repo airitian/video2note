@@ -292,6 +292,78 @@ def _deleted_remote_hint(t) -> list[str]:
             if isinstance(v, dict) and (v.get("key") or "")]
 
 
+def task_remote_keys(t, local_names=()) -> list[str]:
+    """收集一个任务在云端的全部对象 key（删除历史时连云端一起删用）。
+
+    来源三处：meta.archived（源视频/音频与旧路径文稿）、meta.qiniu_notes
+    （各风格文稿 .md）、本地媒体目录里现存文件名的同名候选 key（兜底
+    覆盖未及记账的上传）。记录一旦删除这些 key 就再也找不回来，
+    所以必须在删记录之前快照。
+    """
+    keys: list[str] = []
+    seen: set[str] = set()
+
+    def add(k) -> None:
+        k = (k or "").strip()
+        if k and k not in seen:
+            seen.add(k)
+            keys.append(k)
+
+    meta = t.meta or {}
+    for field in ("archived", "qiniu_notes"):
+        for v in (meta.get(field) or {}).values():
+            if isinstance(v, dict):
+                add(v.get("key"))
+    if local_names:
+        try:
+            prefix = cfg()["prefix"]
+        except Exception:
+            prefix = ""
+        for name in local_names:
+            add(object_key(t.id, name, prefix))
+    return keys
+
+
+def delete_remote_keys(keys, c: dict | None = None) -> dict:
+    """批量删除云端对象，返回 {deleted, missing, failed}。
+
+    绝不抛异常：删历史是本地动作，云端故障（未配置/网络/接口错误）
+    只记在结果里，不能反过来阻塞记录与本地文件的删除。对象不存在
+    （612，如旧空间已轮换清理）算 missing，不算失败。
+    """
+    res: dict = {"deleted": 0, "missing": 0, "failed": 0}
+    if not keys:
+        return res
+    c = c or cfg()
+    able, why = configured(c)
+    if not able:
+        res["failed"] = len(keys)
+        res["reason"] = why
+        return res
+    try:
+        from qiniu import BucketManager, build_batch_delete
+        bm = BucketManager(_auth(c))
+        ret, info = bm.batch(build_batch_delete(c["bucket"], list(keys)))
+        if info.status_code == 200:
+            res["deleted"] = len(keys)
+        elif info.status_code == 298 and isinstance(ret, list):
+            for item in ret:
+                code = (item or {}).get("code")
+                if code == 200:
+                    res["deleted"] += 1
+                elif code == 612:
+                    res["missing"] += 1
+                else:
+                    res["failed"] += 1
+        else:
+            res["failed"] = len(keys)
+            res["reason"] = "batch HTTP %s" % getattr(info, "status_code", "?")
+    except Exception as e:
+        res["failed"] = len(keys)
+        res["reason"] = str(e)[:200]
+    return res
+
+
 def archive_task(t, *, dry_run: bool = False, c: dict | None = None
                  ) -> dict:
     """归档单个任务的源视频，成功后删除本地文件。

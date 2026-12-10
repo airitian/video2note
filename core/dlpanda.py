@@ -324,18 +324,37 @@ def _remove_datadir(datadir: str | None) -> None:
 
 
 def _quit_driver(d) -> None:
-    """退出 driver、按 user-data-dir 兜底清杀并删除临时目录"""
+    """退出 driver、按 user-data-dir 兜底清杀并删除临时目录
+
+    2026-12-10 事故：Chrome 卡死（GPU 进程 CPU 跑了 2 天）时 d.quit() 永远
+    不返回，调用线程被占住，_active_drivers 永远不减，_sweep_chrome_if_idle
+    永远跳过，线程耗尽（4644 PIDs）后 ffmpeg/chromedriver 都起不来。
+    所以 quit 必须加超时、失败强杀、计数器在 finally 里一定减，且幂等。
+    """
     global _active_drivers
-    datadir = getattr(d, "_v2n_datadir", None)
+    if d is None:
+        return
+    if getattr(d, "_v2n_quit_done", False):
+        return
     try:
-        d.quit()
+        d._v2n_quit_done = True
     except Exception:
         pass
-    if datadir:
-        _kill_chrome_by_datadir(datadir)
-        _remove_datadir(datadir)
-    with _drivers_lock:
-        _active_drivers = max(0, _active_drivers - 1)
+    datadir = getattr(d, "_v2n_datadir", None)
+    try:
+        import threading
+        t = threading.Thread(target=d.quit, daemon=True)
+        t.start()
+        t.join(timeout=10)
+    except Exception:
+        pass
+    try:
+        if datadir:
+            _kill_chrome_by_datadir(datadir)
+            _remove_datadir(datadir)
+    finally:
+        with _drivers_lock:
+            _active_drivers = max(0, _active_drivers - 1)
 
 
 def _sweep_chrome_if_idle() -> None:
@@ -343,10 +362,44 @@ def _sweep_chrome_if_idle() -> None:
 
     引用计数 > 0 说明有任务正握着浏览器会话，此时全局 pkill / 删目录会误伤，
     直接跳过。解析/下载入口各调一次，把上个异常任务漏掉的收掉。
+
+    2026-12-10 补充：计数器本身可能卡住（quit 挂死时 _quit_driver 没走到
+    减计数那一步），只看计数器会永远堵死清扫。所以再按年龄清扫：启动超过
+    1800 秒的 v2n-chrome- 进程不可能是正常解析会话（一次解析最多 45 秒），
+    直接杀掉；若容器里已没有任何 v2n-chrome- 进程，把卡住的计数器重置为 0。
     """
+    import time as _time
+    # 年龄清扫：先杀超龄进程，不依赖计数器
+    try:
+        import subprocess as _sp
+        out = _sp.run(["ps", "-eo", "etimes,args"], capture_output=True,
+                      text=True, timeout=5).stdout
+        for line in out.splitlines():
+            parts = line.strip().split(None, 1)
+            if len(parts) < 2:
+                continue
+            try:
+                age = int(parts[0])
+            except ValueError:
+                continue
+            if age > 1800 and "v2n-chrome-" in parts[1]:
+                datadir = parts[1].split("v2n-chrome-")[1].split()[0]
+                _kill_chrome_by_datadir("/tmp/v2n-chrome-" + datadir)
+    except Exception:
+        pass
     with _drivers_lock:
         if _active_drivers > 0:
-            return
+            # 计数器 >0 但已无任何 chrome 进程：计数器卡住了，重置它
+            try:
+                import subprocess as _sp2
+                out2 = _sp2.run(["pgrep", "-f", "v2n-chrome-"],
+                                capture_output=True, timeout=5)
+                if out2.returncode != 0:
+                    _active_drivers = 0
+                else:
+                    return
+            except Exception:
+                return
     try:
         subprocess.run(["pkill", "-9", "-f", "v2n-chrome-"],
                        capture_output=True, timeout=5)

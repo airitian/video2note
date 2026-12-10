@@ -28,7 +28,7 @@ from .config import ensure_cookie_file, load_settings, normalize_browser
 
 PLATFORMS = [
     ("douyin", ("douyin.com", "iesdouyin.com", "v.douyin.com")),
-    ("bilibili", ("bilibili.com", "b23.tv", "bilibili.tv")),
+    ("bilibili", ("bilibili.com", "b23.tv", "bilibili.tv", "bili2233.cn")),
 ]
 
 SKIP_SUFFIX = {".json", ".part", ".ytdl", ".txt", ".webp", ".jpg", ".png"}
@@ -139,7 +139,7 @@ def fetch_buvid(timeout: float = 12.0) -> dict:
 
 def _is_bilibili(url: str) -> bool:
     u = (url or "").lower()
-    return any(k in u for k in ("bilibili.com", "b23.tv", "bilibili.tv"))
+    return any(k in u for k in ("bilibili.com", "b23.tv", "bilibili.tv", "bili2233.cn"))
 
 
 # B站登录态 Cookie 的关键字段名。运行时拼接而非硬编码成连续字面量，

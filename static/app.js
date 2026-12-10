@@ -80,8 +80,8 @@
   const STATUS_TEXT = { pending: "排队中", running: "处理中", transcribed: "转写完成", done: "已完成", failed: "失败", canceled: "已取消" };
   const STAGE_TEXT = { queued: "等待开始", downloading: "下载视频", extracting: "提取音频", slicing: "语音切片", transcribing: "语音转写", transcribed: "等待生成文稿", polishing: "AI 生成文稿", done: "完成", failed: "失败" };
   const STYLE_TEXT = { cleaned: "清洗文稿", general: "整理文稿", digest: "精简文稿", article: "公众号文章", star: "面试话术", note: "结构化笔记", clean: "仅清洗润色" };
-  // 默认风格；页面把选择结果记在curStyle 里
-  let curStyle = "general";
+  // 默认风格（清洗文稿）；页面把选择结果记在curStyle 里
+  let curStyle = "cleaned";
   // 已生成过文稿的风格集合（当前任务），用于提示与按钮文案
   let generatedStyles = new Set();
   // 每个任务上次「查看」的风格：点回历史项时回到你上次看的那份稿，
@@ -1021,9 +1021,12 @@
       // 被跳过的），这里补上跟随，恢复实时进度
       if (t && (t.status === "running" || t.status === "pending")
           && !controllers.has(id)) follow(id);
-      // 沿用上次查看的风格（没有才用任务最后生成的那份），并同步按钮选中态
-      if (t && t.note_info && t.note_info.style && STYLE_TEXT[t.note_info.style]) {
-        curStyle = viewStyle.get(id) || t.note_info.style;
+      // 沿用本次会话里上次查看的风格；没有才默认清洗文稿（老任务还没有
+      // 清洗稿时退回最后生成的那份），并同步按钮选中态
+      if (t) {
+        const hasCleaned = !!(((t.variants || {}).cleaned || {}).note);
+        const lastStyle = t.note_info && STYLE_TEXT[t.note_info.style] ? t.note_info.style : null;
+        curStyle = viewStyle.get(id) || (hasCleaned ? "cleaned" : (lastStyle || curStyle));
         syncStyleChips();
       }
       generatedStyles = new Set(

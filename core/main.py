@@ -1295,9 +1295,30 @@ def delete_task(tid: str, request: Request):
     # 会在检查点中止，且 store.save 见墓碑不再落盘，任务不会「复活」。
     if t is not None and t.status in ("running", "pending"):
         store.request_cancel(tid)
+    # 先快照云端对象 key（源视频 + 各风格文稿）：记录删掉后 key 就再也
+    # 找不回来，云端那份会成孤儿。快照失败不阻塞删除本身。
+    remote_keys: list[str] = []
+    if t is not None:
+        try:
+            from . import qiniu_archive
+            mdir = MEDIA_DIR / tid
+            local_names = ([p.name for p in mdir.iterdir() if p.is_file()]
+                           if mdir.is_dir() else [])
+            remote_keys = qiniu_archive.task_remote_keys(t, local_names)
+        except Exception:
+            remote_keys = []
     ok = store.remove(tid)
     # 同时释放该任务的视频/音频，避免磁盘占用累积
     shutil.rmtree(MEDIA_DIR / tid, ignore_errors=True)
+    # 最后删云端对象：失败只记日志，不影响删除结果
+    if remote_keys:
+        try:
+            from . import qiniu_archive
+            r = qiniu_archive.delete_remote_keys(remote_keys)
+            if r.get("failed"):
+                print(f"[delete_task] {tid} 云端对象删除未尽：{r}", flush=True)
+        except Exception as e:
+            print(f"[delete_task] {tid} 云端删除异常：{e}", flush=True)
     return {"ok": ok}
 
 
