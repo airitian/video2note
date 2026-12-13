@@ -90,7 +90,7 @@ RUN mkdir -p /data
 
 EXPOSE 8765
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8765/api/health >/dev/null || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
+    CMD python3 -c "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=8)); raise SystemExit(0 if (d.get('ffmpeg') and d.get('browser') and d.get('douyin_api')) else 1)"
 
 CMD ["sh", "-c", "exec /opt/venv/bin/python -u run.py --host \"${SERVER_HOST}\" --port \"${SERVER_PORT}\""]
