@@ -1281,7 +1281,10 @@ def _browser_ready_uncached() -> tuple[bool, str]:
 # 放在页面启动路径上，于是「打开页面」直接变成「等 Chromium 起一次」，
 # 内核有问题时更要等满 Playwright 的 30 秒超时。
 _browser_cache: tuple[float, tuple[bool, str]] | None = None
-_BROWSER_TTL = 300.0          # 成功结果缓存 5 分钟
+_BROWSER_TTL = 1800.0         # 成功结果缓存 30 分钟：每次真探测都要起一整套
+                              # Chrome 进程（7~9 个），且死后会变僵尸占 PID；
+                              # 内核状态半小时内不会变，5 分钟一探太勤了。
+                              # 2026-12-13 由 300 秒放宽到 1800 秒。
 _BROWSER_TTL_FAIL = 30.0      # 失败结果缓存短一些，便于装完内核尽快恢复
 _browser_lock = threading.Lock()
 

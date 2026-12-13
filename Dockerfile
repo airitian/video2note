@@ -56,7 +56,7 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
         libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libpangocairo-1.0-0 \
         libcairo2 libglib2.0-0t64 libdbus-1-3 libexpat1 libfontconfig1 \
         libx11-6 libx11-xcb1 libxcb1 libxext6 libxcursor1 libxrender1 \
-        libxss1 libxtst6 libuuid1 \
+        libxss1 libxtst6 libuuid1 tini \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /opt/chrome-for-testing \
     && (curl -fL --retry 3 -o /tmp/chrome.zip "https://storage.googleapis.com/chrome-for-testing-public/${CFT_VERSION}/linux64/chrome-linux64.zip" \
@@ -82,5 +82,12 @@ EXPOSE 8765
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
     CMD python3 -c "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=8)); raise SystemExit(0 if (d.get('ffmpeg') and d.get('browser') and d.get('douyin_api')) else 1)"
+
+# tini 当 1 号进程收僵尸：Chrome 是多进程的，chromedriver 退出后
+# 孤儿 Chrome 会重挂到 1 号进程名下；Python 当 1 号进程不会 wait()
+# 收尸，僵尸会一直占 PID 名额（2026-12-13 实测：重建后 4 分钟、
+# 零任务就攒了 8 个 [chrome] <defunct>）。tini 专门干这个。
+# 运行时再加 docker --init 是一样的效果，双保险。
+ENTRYPOINT ["tini", "--"]
 
 CMD ["sh", "-c", "exec /opt/venv/bin/python -u run.py --host \"${SERVER_HOST}\" --port \"${SERVER_PORT}\""]
