@@ -936,6 +936,15 @@ def _polish_body(t: store.Task, style: str, emit: EmitFn = None, force: bool = F
                               model=m)
         used_model = llm.resolve_model(m)
     _seconds = round(time.time() - _t0, 1)
+    # 缓存命中时本次几乎零耗时（<0.1s 会四舍五入成 0.0），但真正的
+    # 清洗工作早已在 clean_cache 里花了时间——用缓存的耗时作为
+    # 该风格的生成耗时，否则页面上会显示不出耗时。2026-12-13 回填
+    # 时 4 条清洗文稿（02d536fd0afc、23b61bb3ab3d、cd02568fd91a、
+    # e1118413d36c）就是这样被记成 0.0 的，实际清洗花了 73~785 秒。
+    if _seconds < 1:
+        _cache = clean_cache_valid(t)
+        if _cache and _cache.get("seconds"):
+            _seconds = _cache["seconds"]
     t.log("info", f"整理完成，输出 {len(text)} 字（用时 {_seconds}s）")
 
     # 按风格存档：不同风格互不覆盖，来回切换可直接复用。
