@@ -537,3 +537,41 @@ html, body { overflow-x: clip; }
 .qc-fit.bad { color: #c92a2a; border-color: #c92a2a; }
 .qc-sec { font-size: 12.5px; font-weight: 600; margin: 8px 0 2px; }
 .qc-list { margin: 2px 0 4px; padding-left: 18px; font-size: 13px; line-height: 1.65; }
+
+/* ============ H5 阅读模式（2026-12-17） ============
+   手机端点开一条历史记录后进入：全屏只看文本内容，顶部只留
+   不同文本的切换按钮（清洗/整理/精简/公众号/面试话术）加一个
+   返回键；顶栏、输入区、进度、视频、文字稿、生成按钮、文稿
+   标题栏全部隐藏。桌面端（web）完全不受影响：以下规则只在
+   ≤720px 且 body 带 reader-mode 时生效，返回键默认不显示。 */
+.reader-back { display: none; }
+@media (max-width: 720px) {
+  body.reader-mode .topbar,
+  body.reader-mode .gate-banner,
+  body.reader-mode .composer,
+  body.reader-mode .progress-panel,
+  body.reader-mode .ws-grid,
+  body.reader-mode .ai-tip,
+  body.reader-mode #note-card .pane-head,
+  body.reader-mode #btn-polish { display: none !important; }
+  body.reader-mode .layout { padding: 0; gap: 0; }
+  /* 顶部切换栏：吸顶、单行横滑，五个风格按钮在一行内切换 */
+  body.reader-mode .ai-row {
+    top: 0; margin: 0; z-index: 30; flex-wrap: nowrap;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    background: var(--surface);
+    padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+  }
+  body.reader-mode .reader-back {
+    display: inline-flex; align-items: center; flex: none; height: 40px;
+  }
+  body.reader-mode .style-pick { flex-wrap: nowrap; }
+  body.reader-mode .style-chip { flex: none; }
+  /* 文本区全屏：去卡片边框，正文放大行距，底部留安全区 */
+  body.reader-mode #note-card {
+    border: none; border-radius: 0; margin: 0;
+    padding: 14px 16px calc(28px + env(safe-area-inset-bottom));
+    min-height: calc(100dvh - 57px);
+  }
+  body.reader-mode .note { font-size: 16px; line-height: 1.85; max-width: none; }
+}

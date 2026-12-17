@@ -1771,7 +1771,7 @@ if (rest.length) {
     if (hitem) {
       selectTask(hitem.dataset.id);
       // 手机端选中即收起抽屉，否则浮层盖着结果区还要再点一次遮罩
-      if (isMobile()) closeDrawers();
+      if (isMobile()) { closeDrawers(); enterReader(); }
       return;
     }
 
@@ -1828,6 +1828,7 @@ if (rest.length) {
     }
 
     if (e.target.id === "btn-start") start();
+    else if (e.target.id === "btn-reader-back") exitReader();
     else if (e.target.id === "btn-polish") polish();
     else if (e.target.id === "btn-cancel") cancelTask();
     else if (e.target.id === "btn-retry") retryTask();
@@ -2002,6 +2003,17 @@ if (rest.length) {
   // 展开要显示遮罩并锁页面滚动，收起则相反；桌面端遮罩恒不显示。
   const mqMobile = window.matchMedia("(max-width: 720px)");
   function isMobile() { return mqMobile.matches; }
+  // H5 阅读模式：手机端点开历史记录后全屏看文本，顶部只留风格
+  // 切换按钮（样式见 style.css 的 reader-mode 段）；桌面端永不进入。
+  function enterReader() {
+    if (!isMobile()) return;
+    document.body.classList.add("reader-mode");
+    window.scrollTo(0, 0);
+  }
+  function exitReader() {
+    document.body.classList.remove("reader-mode");
+    window.scrollTo(0, 0);
+  }
   function closeDrawers() {
     $("#side-left").classList.add("folded");
     $("#side-right").classList.add("folded");
@@ -2020,7 +2032,13 @@ if (rest.length) {
   }
   // 跨断点（如横竖屏切换、拉伸窗口）时清理抽屉态：
   // 回到桌面宽度后遮罩必须消失，否则会挡住整个页面。
-  mqMobile.addEventListener("change", () => syncDrawerMask());
+  mqMobile.addEventListener("change", () => {
+    syncDrawerMask();
+    // 横竖屏/拉伸跨过断点回到桌面宽度时退出阅读模式，
+    // 否则桌面端会带着 reader-mode 的隐藏状态（CSS 虽只在手机端
+    // 生效，清掉类名更干净，也避免再缩回手机端时突然全屏）
+    if (!isMobile()) document.body.classList.remove("reader-mode");
+  });
 
   // 顶栏按钮反映两侧栏的折叠状态（默认都展开）
   function syncSideBtns() {

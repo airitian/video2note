@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#7c3aed">
 <title>抖音 / B站 视频转文字</title>
-<link rel="stylesheet" href="/static/style.css?v=20261126a">
+<link rel="stylesheet" href="/static/style.css?v=20261217a">
 </head>
 <body>
 <header class="topbar">
@@ -108,6 +108,9 @@
   </section>
 
   <div class="ai-row">
+    <!-- H5 阅读模式的返回键：桌面端与普通手机视图都不显示，
+         只在手机端点开历史记录进入全屏阅读时出现（见 style.css） -->
+    <button id="btn-reader-back" class="btn small reader-back" title="返回">← 返回</button>
     <div class="style-pick" id="style-pick" role="tablist" aria-label="文稿风格">
       <button class="style-chip on" data-style="cleaned" role="tab">清洗文稿</button>
       <button class="style-chip" data-style="general" role="tab">整理文稿</button>
@@ -237,6 +240,6 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="/static/app.js?v=20261126a"></script>
+<script src="/static/app.js?v=20261217a"></script>
 </body>
 </html>
