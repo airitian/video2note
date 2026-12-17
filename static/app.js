@@ -539,12 +539,14 @@
       (t.status === "transcribed" || t.status === "done" ||
        (t.status === "running" && t.stage === "polishing"));
     btn.disabled = !canRun;
+    // H5 阅读模式顶栏空间紧，按钮文案缩短（当前风格看选中的类型按钮）
+    const reader = document.body.classList.contains("reader-mode");
     if (curRunning) {
-      btn.textContent = "⏳ 正在生成「" + (STYLE_TEXT[curStyle] || curStyle) + "」…";
+      btn.textContent = reader ? "⏳ 生成中…" : "⏳ 正在生成「" + (STYLE_TEXT[curStyle] || curStyle) + "」…";
     } else if (generatedStyles.has(curStyle)) {
-      btn.textContent = "↻ 重新生成「" + (STYLE_TEXT[curStyle] || curStyle) + "」";
+      btn.textContent = reader ? "↻ 重新生成" : "↻ 重新生成「" + (STYLE_TEXT[curStyle] || curStyle) + "」";
     } else {
-      btn.textContent = "✨ 生成「" + (STYLE_TEXT[curStyle] || curStyle) + "」";
+      btn.textContent = reader ? "✨ 生成" : "✨ 生成「" + (STYLE_TEXT[curStyle] || curStyle) + "」";
     }
 
     // 文字稿字数：转写中随增量实时上涨，让用户看到进度
@@ -2008,10 +2010,12 @@ if (rest.length) {
   function enterReader() {
     if (!isMobile()) return;
     document.body.classList.add("reader-mode");
+    renderPolishBar(tasks.get(currentId));   // 生成键文案切短版
     window.scrollTo(0, 0);
   }
   function exitReader() {
     document.body.classList.remove("reader-mode");
+    renderPolishBar(tasks.get(currentId));   // 生成键文案恢复全称
     window.scrollTo(0, 0);
   }
   function closeDrawers() {

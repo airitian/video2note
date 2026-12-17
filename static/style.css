@@ -552,8 +552,7 @@ html, body { overflow-x: clip; }
   body.reader-mode .progress-panel,
   body.reader-mode .ws-grid,
   body.reader-mode .ai-tip,
-  body.reader-mode #note-card .pane-head,
-  body.reader-mode #btn-polish { display: none !important; }
+  body.reader-mode #note-card .pane-head { display: none !important; }
   body.reader-mode .layout { padding: 0; gap: 0; }
   /* 顶部切换栏：吸顶、单行，返回键在最前面与类型按钮同一行；
      类型按钮放不下时在自己区域内横滑，返回键不跟着滚走。
@@ -573,6 +572,12 @@ html, body { overflow-x: clip; }
     overflow-x: auto; -webkit-overflow-scrolling: touch;
   }
   body.reader-mode .style-chip { flex: none; }
+  /* 重新生成键：固定在顶栏最右，与返回/类型同一行，不用退出阅读
+     模式就能重生成当前风格；文案在 JS 里按阅读模式缩短 */
+  body.reader-mode #btn-polish {
+    flex: none; width: auto; height: 40px;
+    padding: 0 12px; font-size: 13px; border-radius: 19px;
+  }
   /* 文本区全屏：去卡片边框，正文放大行距，底部留安全区 */
   body.reader-mode #note-card {
     border: none; border-radius: 0; margin: 0;
