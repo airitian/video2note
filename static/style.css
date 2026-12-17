@@ -555,17 +555,23 @@ html, body { overflow-x: clip; }
   body.reader-mode #note-card .pane-head,
   body.reader-mode #btn-polish { display: none !important; }
   body.reader-mode .layout { padding: 0; gap: 0; }
-  /* 顶部切换栏：吸顶、单行横滑，五个风格按钮在一行内切换 */
+  /* 顶部切换栏：吸顶、单行，返回键在最前面与类型按钮同一行；
+     类型按钮放不下时在自己区域内横滑，返回键不跟着滚走。
+     注意 ≤560px 时 .ai-row 默认 flex-direction:column，这里必须
+     显式改回 row，否则返回键会被挤到单独一行。 */
   body.reader-mode .ai-row {
     top: 0; margin: 0; z-index: 30; flex-wrap: nowrap;
-    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    flex-direction: row; align-items: center; gap: 8px;
     background: var(--surface);
     padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
   }
   body.reader-mode .reader-back {
     display: inline-flex; align-items: center; flex: none; height: 40px;
   }
-  body.reader-mode .style-pick { flex-wrap: nowrap; }
+  body.reader-mode .style-pick {
+    flex-wrap: nowrap; flex: 1; min-width: 0;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
   body.reader-mode .style-chip { flex: none; }
   /* 文本区全屏：去卡片边框，正文放大行距，底部留安全区 */
   body.reader-mode #note-card {
